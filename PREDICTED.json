@@ -1,0 +1,38 @@
+{
+  "handle": "arunika-odds-compass",
+  "order": {
+    "accepted_at": "2026-12-27T00:08:38.097117Z",
+    "agent_id": "agt_o7fahl5qfkt6qgqsexrfc2kf2a",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:qyrnaduvsu2f6p7zmm4nnfamuhkztbtdbv7qkuw4",
+    "event_seq": 1500346,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_26fxixgcumn5llsnm7l4blwbhy",
+    "limit_price": "1",
+    "order_class": "simple",
+    "qty": "0.0001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-27T00:08:38.097117Z"
+  },
+  "receipt": {
+    "agent_id": "agt_o7fahl5qfkt6qgqsexrfc2kf2a",
+    "body_hash": "4950735f7de39d443f0ba5192fa5b67532e72fb76459d29d53c2498c5c4937c8",
+    "client_order_id": "mf1:qyrnaduvsu2f6p7zmm4nnfamuhkztbtdbv7qkuw4",
+    "commitment": "d6e8d1772b345bcd70e9b2b1eeb3ad4c9545772d4471a1a6ad600d08313cb3eb",
+    "event_seq": 1500346,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_26fxixgcumn5llsnm7l4blwbhy",
+    "seq": 1,
+    "server_time": "2026-12-27T00:08:38.097117Z",
+    "signature": "4ElBCmFRPbbaRgt1m+urN/zfAbeHB7K36cqNZ/gzxhWU0d5MjmOwUO7kaPX69LavTKBx8kwg7+RJx4WNnRLSCQ==",
+    "version": 1
+  }
+}
