@@ -31,14 +31,13 @@ import urllib.request
 from datetime import datetime, timezone
 
 API = os.environ.get("PREDICTED_API_URL", "https://api.predicted.gg").rstrip("/")
-GAMMA = "https://gamma-api.polymarket.com"
 KEY = os.environ.get("CT_API_KEY", "")
 COMMIT8 = os.environ.get("RACE_COMMIT8", "")
 STATE_PATH = os.environ.get("BOT_STATE", "bot-state.json")
 POLL_SEC = int(os.environ.get("POLL_SEC", "300"))
 DRY = os.environ.get("DRY_RUN") == "1"
 
-# (symbol, gamma slug, side held, weight % of equity, max entry price,
+# (symbol, reference slug, side held, weight % of equity, max entry price,
 #  price increment, phase)
 # Phase 1 resolves on/before 2027-01-01; phase 2 is bought only after
 # 2027-01-01T12:00Z from settled cash and held to the deadline mark.
@@ -144,26 +143,6 @@ def save_state(st):
     with open(tmp, "w") as f:
         json.dump(st, f, indent=1)
     os.replace(tmp, STATE_PATH)
-
-
-def gamma_quote(slug, side):
-    """Return (bid, ask, mid) for the side we hold, or None."""
-    status, data = http_json(f"{GAMMA}/markets?slug={slug}")
-    if status != 200 or not isinstance(data, list) or not data:
-        return None
-    m = data[0]
-    if m.get("closed"):
-        return None
-    try:
-        prices = json.loads(m["outcomePrices"])
-        yes_mid = float(prices[0])
-        yes_bid = float(m["bestBid"]) if m.get("bestBid") is not None else yes_mid
-        yes_ask = float(m["bestAsk"]) if m.get("bestAsk") is not None else yes_mid
-    except Exception:
-        return None
-    if side == "yes":
-        return yes_bid, yes_ask, yes_mid
-    return 1.0 - yes_ask, 1.0 - yes_bid, 1.0 - yes_mid
 
 
 def account_equity():
