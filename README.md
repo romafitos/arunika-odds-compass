@@ -44,5 +44,5 @@ BOT_STATE=/path/to/bot-state.json python3 bot.py
 ```
 
 Every race order carries `client_order_id` `mf1.<commit8>.<n>` with a
-persisted counter. Prices come from Polymarket's public gamma API;
-predicted.gg itself sends no quotes. No secrets are committed.
+persisted counter. Entry is a limit buy at each contract maximum price (fills at the touch or
+better, rests above the cap); no external quote feed is needed. No secrets are committed.

@@ -14,9 +14,12 @@ into a second, smaller basket of liquid near-certain contracts. A position
 whose favorite collapses (mark below 0.65, i.e. real news against it) is
 sold to salvage what is left rather than ridden to zero.
 
-Prices come from Polymarket's public gamma API (predicted.gg sends no
-quotes); orders go to predicted.gg with asset_class "prediction" only.
-Every race order is tagged mf1.<commit8>.<n>. Standard library only.
+Entry needs no external quote feed: each order is a limit buy at the
+contract's maximum acceptable price, so the venue fills it at the touch
+or better and it simply rests if the market has moved above the cap.
+The collapse guard reads the venue's own position marks. Orders go to
+predicted.gg with asset_class "prediction" only, every race order tagged
+mf1.<commit8>.<n>. Standard library only.
 """
 import json
 import math
@@ -226,21 +229,26 @@ def tick(st):
     log(f"equity={equity:.2f} cash={cash:.2f} positions={len(positions)} placed={len(st['placed'])}")
 
     for symbol, slug, side, weight, max_px, inc, phase in BASKET:
-        quote = gamma_quote(slug, side)
-        if quote is None:
-            continue
-        bid, ask, mid = quote
         held = positions.get(symbol)
 
-        # Collapse guard: real news against a favorite -> salvage.
-        if held and symbol not in st["sold"] and mid < COLLAPSE_MARK:
-            qty = float(held.get("qty") or held.get("quantity") or 0)
-            if qty >= 5:
-                px = max(inc, math.floor(bid / inc) * inc)
-                if place(st, symbol, "sell", qty, round(px, 4)):
-                    st["sold"][symbol] = {"at": now.isoformat(), "mid": mid}
-                    save_state(st)
-            continue
+        # Collapse guard: real news against a favorite -> salvage at mark.
+        if held and symbol not in st["sold"]:
+            mark = None
+            for field in ("mark_price", "current_price", "price", "last_price"):
+                if held.get(field) is not None:
+                    try:
+                        mark = float(held[field])
+                    except Exception:
+                        mark = None
+                    break
+            if mark is not None and mark < COLLAPSE_MARK:
+                qty = float(held.get("qty") or held.get("quantity") or 0)
+                if qty >= 5:
+                    px = max(inc, math.floor((mark - inc) / inc) * inc)
+                    if place(st, symbol, "sell", qty, round(px, 4)):
+                        st["sold"][symbol] = {"at": now.isoformat(), "mark": mark}
+                        save_state(st)
+                continue
 
         if held or symbol in st["placed"] or symbol in st["sold"]:
             continue
@@ -250,23 +258,19 @@ def tick(st):
             continue
         if phase == 1 and now >= PHASE2_START:
             continue  # phase-1 window has passed; do not chase settled names
-        if ask > max_px or ask <= 0.5 or (ask - bid) > 0.03:
-            log(f"skip {symbol} ask={ask:.4f} bid={bid:.4f} max={max_px}")
-            continue
         # Drawdown brake: stop adding if equity is already down 1.5%.
         if equity < 98500:
             log("drawdown brake: no new buys")
             return
         notional = equity * weight / 100.0
-        limit_px = min(max_px, math.ceil((ask + inc) / inc) * inc)
-        qty = math.floor((notional / limit_px) * 100) / 100
+        qty = math.floor((notional / max_px) * 100) / 100
         if qty < 5:
             continue
-        result = place(st, symbol, "buy", qty, round(limit_px, 4))
+        result = place(st, symbol, "buy", qty, max_px)
         if result is not None:
             order = result.get("order") or {}
             st["placed"][symbol] = {"at": now.isoformat(), "qty": qty,
-                                    "limit": round(limit_px, 4), "ask": ask,
+                                    "limit": max_px,
                                     "order_id": order.get("id"),
                                     "filled": order.get("filled_qty"),
                                     "status": order.get("status")}
