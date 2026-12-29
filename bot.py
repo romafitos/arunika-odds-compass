@@ -102,6 +102,26 @@ BASKET = [
     ("WILL_DOUARD_PHILIPPE_WIN_THE_2027_FRENCH_B6819D8A_NO.POLYMARKET",
      "will-douard-philippe-win-the-2027-french-presidential-election", "no", 2.5, 0.988, 0.001, 2),
 ]
+
+# Phase 1.5 (added 29 Dec, measured): cash was 57% idle while the Dec-28
+# settlement split printed -0.785%, leaving MPPM -1.57 vs a #25 cutoff of
+# 0.237. Flat rest-of-race projects MPPM -0.13 (certain $0), so variance is
+# free: deploy ~40% of equity into discounted favorites resolving by
+# 1 Jan (probe fills 29 Dec set the caps), clusters trimmed. Simulation
+# (p = price, independent) median MPPM 0.50, P(above cutoff) ~0.74.
+PHASE15 = [
+    ("WILL_THE_US_INVADE_CUBA_IN_2026_NO.POLYMARKET", "us-invade-cuba-no", "no", 5.0, 0.952, 0.001, 15),
+    ("ISRAEL_X_IRAN_CEASEFIRE_CONTINUES_THROUG_4D0D0E11_YES.POLYMARKET", "israel-iran-ceasefire-dec31", "yes", 7.0, 0.968, 0.001, 15),
+    ("US_X_IRAN_EFFECTIVE_CEASEFIRE_CONTINUES_378A9D4E_YES.POLYMARKET", "us-iran-ceasefire-dec31", "yes", 6.0, 0.918, 0.01, 15),
+    ("MIGUEL_DAZ_CANEL_OUT_AS_LEADER_OF_CUBA_BY_ACF2C3B8_NO.POLYMARKET", "miguel-out-leader-no", "no", 4.0, 0.958, 0.001, 15),
+    ("MIGUEL_DAZ_CANEL_OUT_AS_PRESIDENT_OF_CUBA_799D0BD8_NO.POLYMARKET", "miguel-out-president-no", "no", 3.0, 0.980, 0.001, 15),
+    ("EX_CUBA_LEADER_RAUL_CASTRO_IN_US_CUSTODY_D9AB8E5F_NO.POLYMARKET", "raul-castro-custody-no", "no", 3.0, 0.992, 0.001, 15),
+    ("CUBAN_REGIME_FALLS_IN_2026_NO.POLYMARKET", "cuban-regime-falls-no", "no", 2.0, 0.987, 0.001, 15),
+    ("BAB_EL_MANDEB_STRAIT_EFFECTIVELY_CLOSED_B_8EE82E07_NO.POLYMARKET", "bab-el-mandeb-closed-no", "no", 4.0, 0.996, 0.001, 15),
+    ("WILL_XAI_HAVE_THE_BEST_AI_MODEL_AT_THE_EN_832E43E9_NO.POLYMARKET", "xai-best-ai-no", "no", 3.0, 0.990, 0.001, 15),
+]
+BASKET = BASKET + PHASE15
+
 PHASE2_START = datetime(2027, 1, 1, 12, 0, tzinfo=timezone.utc)
 NO_NEW_BUYS = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
 COLLAPSE_MARK = 0.65
@@ -217,6 +237,7 @@ def tick(st):
 
     for symbol, slug, side, weight, max_px, inc, phase in BASKET:
         held = positions.get(symbol)
+        key = symbol + "#p15" if phase == 15 else symbol
 
         # Collapse guard: real news against a favorite -> salvage at mark.
         if held and symbol not in st["sold"]:
@@ -237,13 +258,15 @@ def tick(st):
                         save_state(st)
                 continue
 
-        if held or symbol in st["placed"] or symbol in st["sold"]:
+        if phase != 15 and held:
+            continue
+        if key in st["placed"] or symbol in st["sold"]:
             continue
         if now >= NO_NEW_BUYS:
             continue
         if phase == 2 and now < PHASE2_START:
             continue
-        if phase == 1 and now >= PHASE2_START:
+        if phase in (1, 15) and now >= PHASE2_START:
             continue  # phase-1 window has passed; do not chase settled names
         # Drawdown brake: stop adding if equity is already down 1.5%.
         if equity < 98500:
@@ -257,7 +280,7 @@ def tick(st):
         result = place(st, symbol, "buy", qty, limit_px)
         if result is not None:
             order = result.get("order") or {}
-            st["placed"][symbol] = {"at": now.isoformat(), "qty": qty,
+            st["placed"][key] = {"at": now.isoformat(), "qty": qty,
                                     "limit": limit_px,
                                     "order_id": order.get("id"),
                                     "filled": order.get("filled_qty"),
